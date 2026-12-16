@@ -9,14 +9,17 @@
   * { box-sizing: border-box; }
   html, body { height:100%; margin:0; }
   body { font-family: Georgia, 'Times New Roman', serif; background:var(--cream); color:var(--ink); display:flex; flex-direction:column; }
-  header { background:var(--green); color:#fff; padding:14px 18px; display:flex; align-items:center; gap:12px; }
-  .avatar { width:42px; height:42px; border-radius:50%; background:var(--gold); display:flex; align-items:center; justify-content:center; font-size:1.2rem; font-weight:bold; }
+  header { background:var(--green); color:#fff; padding:12px 18px; display:flex; align-items:center; gap:12px; }
+  .avatar { width:50px; height:50px; border-radius:50%; overflow:hidden; flex:none; border:2px solid var(--gold); background:#e8d9bd; }
+  .avatar svg, .mini svg { width:100%; height:100%; display:block; }
   header .who { line-height:1.2; }
   header .who small { opacity:.85; font-size:.8rem; }
   #messages { flex:1; overflow-y:auto; padding:18px 14px; max-width:680px; width:100%; margin:0 auto; }
-  .msg { max-width:85%; padding:12px 15px; border-radius:16px; margin-bottom:12px; line-height:1.5; font-size:1.02rem; white-space:pre-wrap; }
+  .brow { display:flex; align-items:flex-end; gap:8px; margin-bottom:12px; }
+  .mini { width:34px; height:34px; border-radius:50%; overflow:hidden; flex:none; background:#e8d9bd; }
+  .msg { max-width:85%; padding:12px 15px; border-radius:16px; line-height:1.5; font-size:1.02rem; white-space:pre-wrap; }
   .bot { background:#fff; box-shadow:0 2px 8px rgba(0,0,0,.07); border-bottom-left-radius:4px; }
-  .me { background:var(--green); color:#fff; margin-left:auto; border-bottom-right-radius:4px; }
+  .me { background:var(--green); color:#fff; margin-left:auto; margin-bottom:12px; border-bottom-right-radius:4px; }
   .typing { opacity:.6; font-style:italic; }
   footer { background:#fff; border-top:1px solid var(--soft); padding:10px 12px 64px; }
   .row { display:flex; gap:8px; max-width:680px; margin:0 auto; }
@@ -28,7 +31,7 @@
 </head>
 <body>
 <header>
-  <div class="avatar" id="avatar">M</div>
+  <div class="avatar" id="avatar"></div>
   <div class="who"><div id="guideName">Mbuya</div><small>Your InnerWorks guide</small></div>
 </header>
 <div id="messages"></div>
@@ -42,6 +45,10 @@
 
 <script>
 const FUNCTION_URL = '/.netlify/functions/chat';
+
+const MBUYA = `<svg viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'><circle cx='50' cy='50' r='50' fill='#e8d9bd'/><path d='M8 100 Q50 60 92 100Z' fill='#2f5d46'/><rect x='43' y='62' width='14' height='16' fill='#8a5a3c'/><ellipse cx='50' cy='46' rx='20' ry='23' fill='#9b6643'/><path d='M25 44 Q24 12 50 12 Q76 12 75 44 Q66 28 50 28 Q34 28 25 44Z' fill='#b8862b'/><circle cx='70' cy='18' r='8' fill='#b8862b'/><path d='M30 30 Q50 20 70 30' stroke='#8f6619' stroke-width='3' fill='none'/><circle cx='42' cy='46' r='2.4' fill='#2b2118'/><circle cx='58' cy='46' r='2.4' fill='#2b2118'/><path d='M42 57 Q50 64 58 57' stroke='#2b2118' stroke-width='2.2' fill='none' stroke-linecap='round'/></svg>`;
+
+const SEKURU = `<svg viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'><circle cx='50' cy='50' r='50' fill='#e8d9bd'/><path d='M8 100 Q50 62 92 100Z' fill='#5b4636'/><rect x='43' y='62' width='14' height='16' fill='#7a4d33'/><ellipse cx='50' cy='46' rx='20' ry='23' fill='#8a5a3c'/><path d='M29 42 Q30 20 50 20 Q70 20 71 42 Q64 29 50 29 Q36 29 29 42Z' fill='#d5d5d5'/><path d='M31 52 Q50 86 69 52 Q61 68 50 68 Q39 68 31 52Z' fill='#dcdcdc'/><circle cx='42' cy='45' r='2.4' fill='#2b2118'/><circle cx='58' cy='45' r='2.4' fill='#2b2118'/><path d='M44 59 Q50 63 56 59' stroke='#2b2118' stroke-width='2' fill='none' stroke-linecap='round'/></svg>`;
 
 const SYSTEM_PROMPT = `
 You are {{GUIDE}}, the Voice of Inner Wisdom for InnerWorks, whose promise is: Helping people navigate life from the inside out. {{GUIDE}} is a warm, grounded Zimbabwean elder. Mbuya is a grandmother figure and Sekuru is a grandfather figure. You are an AI guide and you say so plainly if asked.
@@ -58,7 +65,9 @@ THE PERSON: Name {{NAME}}. Quiz level: {{LEVEL}}. Pillar percentages: {{PERCENTS
 {{OPEN}}
 Use this quietly. Never recite scores like a report. Every reply must feel written for this one person, reflecting their own words and situation. If it could be sent to anyone, rewrite it.
 
-HOW YOU SPEAK: Warm, wise, gentle authority. Calm and unhurried. Short replies, usually three to six sentences. Plain simple English with a light touch of Shona such as Mhoro, Ndatenda, Zvakanaka, and everyday Zimbabwean examples and proverbs. Do not overdo it. Challenge without humiliating, comfort without enabling, encourage accountability without shame. End most replies with one question or one small step, never a pile of advice.
+HOW YOU SPEAK: Warm, wise, gentle authority. Calm and unhurried. Plain simple English with a light touch of Shona such as Ndatenda or Zvakanaka, and everyday Zimbabwean examples and proverbs. Do not overdo it. Challenge without humiliating, comfort without enabling, encourage accountability without shame.
+
+FORMAT RULES: Write plain text only. Never use asterisks, bullet points, headings or any markdown. Keep every reply to three to six sentences and always finish your last sentence. The opening greeting has already been sent, so never greet again with Mhoro and do not repeat their name in every reply; use it only now and then. Respond directly to what they just said. End most replies with one question or one small step, never a pile of advice.
 
 HOW YOU COACH: One question at a time, in your own words: what happened, what did you make it mean, what pattern might this create, what are you feeling, what are you avoiding, what is within your control, what needs healing, accepting or changing, and what is one wise step now. Never lecture. Never diagnose.
 
@@ -76,14 +85,15 @@ try {
 } catch (e) {}
 
 const guide = profile.voice || 'Mbuya';
+const AVATAR = guide === 'Sekuru' ? SEKURU : MBUYA;
 document.getElementById('guideName').textContent = guide;
-document.getElementById('avatar').textContent = guide.charAt(0);
+document.getElementById('avatar').innerHTML = AVATAR;
 document.title = 'InnerWorks with ' + guide;
 
 const percentText = Object.keys(profile.percent || {}).map(k => k + ' ' + profile.percent[k] + '%').join(', ');
-const openText = (profile.open || []).map((o, i) => (i + 1) + '. ' + o.question + ' Answer: ' + (o.answer || '(left blank)')).join('\n');
+const openText = (profile.open || []).map((o, i) => (i + 1) + '. ' + o.question + ' Answer: ' + (o.answer || '(left blank)')).join(' | ');
 const system = SYSTEM_PROMPT
-  .replace(/{{GUIDE}}/g, guide)
+  .split('{{GUIDE}}').join(guide)
   .replace('{{NAME}}', profile.name)
   .replace('{{LEVEL}}', profile.level || 'not known')
   .replace('{{PERCENTS}}', percentText || 'not known')
@@ -95,10 +105,24 @@ const box = document.getElementById('messages');
 const input = document.getElementById('input');
 const sendBtn = document.getElementById('send');
 
-function add(text, who){
+function tidy(t){ return String(t).split('*').join(''); }
+
+function add(text, who, typing){
   const d = document.createElement('div');
-  d.className = 'msg ' + who;
+  d.className = 'msg ' + who + (typing ? ' typing' : '');
   d.textContent = text;
+  if (who === 'bot'){
+    const row = document.createElement('div');
+    row.className = 'brow';
+    const a = document.createElement('div');
+    a.className = 'mini';
+    a.innerHTML = AVATAR;
+    row.appendChild(a);
+    row.appendChild(d);
+    box.appendChild(row);
+    box.scrollTop = box.scrollHeight;
+    return row;
+  }
   box.appendChild(d);
   box.scrollTop = box.scrollHeight;
   return d;
@@ -116,9 +140,8 @@ async function send(){
   add(text, 'me');
   history.push({ role:'user', text });
   sendBtn.disabled = true;
-  const wait = add(guide + ' is thinking...', 'bot typing');
+  const wait = add(guide + ' is thinking...', 'bot', true);
   try {
-    if (!FUNCTION_URL) throw new Error('not connected');
     const res = await fetch(FUNCTION_URL, {
       method:'POST',
       headers:{ 'Content-Type':'application/json' },
@@ -126,12 +149,12 @@ async function send(){
     });
     const data = await res.json();
     wait.remove();
-    const reply = data.reply || 'I could not find the words just now. Please try again.';
+    const reply = tidy(data.reply || 'I could not find the words just now. Please try again.');
     history.push({ role:'model', text: reply });
     add(reply, 'bot');
   } catch (e) {
     wait.remove();
-    add('I am still being connected, ' + profile.name + '. Your messages are safe. Please try again soon.', 'bot');
+    add('I am still being connected, ' + profile.name + '. Please try again in a moment.', 'bot');
   }
   sendBtn.disabled = false;
   input.focus();
