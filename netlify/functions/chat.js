@@ -15,7 +15,7 @@ exports.handler = async (event) => {
   try {
     const { system, history } = JSON.parse(event.body || '{}');
     const key = process.env.GEMINI_API_KEY;
-    const model = process.env.GEMINI_MODEL;
+    const model = String(process.env.GEMINI_MODEL || '').trim().replace(/["']/g, '').replace(/^models\//, '').toLowerCase();
 
     if (!key || !model) {
       return { statusCode: 500, headers, body: JSON.stringify({ reply: 'The guide is not fully set up yet.' }) };
