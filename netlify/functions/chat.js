@@ -14,7 +14,6 @@ exports.handler = async (event) => {
 
   try {
     const { system, history } = JSON.parse(event.body || '{}');
-    const key = process.env.GEMINI_API_KEY;
     const model = String(process.env.GEMINI_MODEL || '').trim().replace(/["']/g, '').replace(/^models\//, '').toLowerCase();
 
     if (!key || !model) {
