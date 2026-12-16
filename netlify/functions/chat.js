@@ -48,7 +48,7 @@ exports.handler = async (event) => {
         headers,
         body: JSON.stringify({ reply: busy
           ? 'Many people are speaking with me right now. Please give me a minute and try again.'
-          : 'I could not find the words just now. Please try again.' })
+          : 'DEBUG: ' + ((data.error && data.error.message) || res.status) })
       };
     }
 
