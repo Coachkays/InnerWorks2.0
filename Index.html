@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>InnerWorks Quiz</title>
+<style>
+  :root { --cream:#faf5ec; --ink:#2b2118; --gold:#b8862b; --green:#2f5d46; --soft:#efe6d4; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: Georgia, 'Times New Roman', serif; background:var(--cream); color:var(--ink); }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 24px 18px 60px; }
+  h1 { font-size: 1.6rem; margin: 8px 0; line-height:1.25; }
+  .sub { color:#6b5b48; margin-bottom: 22px; }
+  .card { background:#fff; border-radius:16px; padding:22px; box-shadow:0 4px 18px rgba(0,0,0,.07); margin-bottom:16px; }
+  .bar { height:8px; background:var(--soft); border-radius:8px; overflow:hidden; margin-bottom:18px; }
+  .bar > div { height:100%; width:0; background:var(--gold); transition: width .35s ease; }
+  .pillar { font-size:.8rem; letter-spacing:.12em; text-transform:uppercase; color:var(--gold); margin-bottom:8px; }
+  .q { font-size:1.15rem; line-height:1.5; margin-bottom:16px; }
+  .opt { display:block; width:100%; text-align:left; background:var(--soft); border:2px solid transparent; border-radius:12px; padding:14px 16px; margin-bottom:10px; font-family:inherit; font-size:1rem; color:var(--ink); cursor:pointer; transition: all .2s; }
+  .opt:hover { border-color: var(--gold); }
+  .opt.picked { background:var(--green); color:#fff; }
+  .btn { background:var(--green); color:#fff; border:none; border-radius:12px; padding:14px 22px; font-size:1rem; font-family:inherit; cursor:pointer; margin-top:8px; width:100%; }
+  .btn:disabled { opacity:.4; cursor:not-allowed; }
+  input[type=text], textarea { width:100%; padding:12px; border-radius:10px; border:2px solid var(--soft); font-family:inherit; font-size:1rem; margin-bottom:12px; }
+  .hidden { display:none; }
+  .levelbadge { display:inline-block; background:var(--gold); color:#fff; padding:6px 16px; border-radius:20px; font-size:.95rem; margin-bottom:10px; }
+  .prow { margin-bottom:16px; }
+  .prow .top { display:flex; justify-content:space-between; font-size:.98rem; margin-bottom:6px; }
+  .prow .track { height:16px; background:var(--soft); border-radius:10px; overflow:hidden; }
+  .prow .fill { height:100%; border-radius:10px; width:0; transition: width .9s ease; }
+  .prow .hint { font-size:.85rem; color:#6b5b48; margin-top:4px; }
+  .focusbox { background:var(--soft); border-radius:12px; padding:16px; margin:18px 0 8px; line-height:1.5; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="screen-start">
+    <h1>InnerWorks</h1>
+    <p class="sub">Helping people navigate life from the inside out. Answer honestly. There are no wrong answers, only stages.</p>
+    <div class="card">
+      <p>First, what should we call you?</p>
+      <input type="text" id="name" placeholder="Your first name">
+      <p>Which voice would you like to walk with?</p>
+      <button class="opt" data-voice="Mbuya">Mbuya (a wise grandmother)</button>
+      <button class="opt" data-voice="Sekuru">Sekuru (a wise grandfather)</button>
+      <button class="btn" id="startBtn" disabled>Begin</button>
+    </div>
+  </div>
+
+  <div id="screen-quiz" class="hidden">
+    <div class="bar"><div id="progress"></div></div>
+    <div class="card">
+      <div class="pillar" id="pillar"></div>
+      <div class="q" id="question"></div>
+      <div id="options"></div>
+    </div>
+  </div>
+
+  <div id="screen-open" class="hidden"></div>
+  <div id="screen-result" class="hidden"></div>
+</div>
+
+<script>
+const QUESTIONS = [
+  {p:'inner', q:"Your cousin pulls up at the family gathering in a new car, and you're counting every dollar. What goes through your mind first?", a:["Why not me, what am I doing wrong?","I smile, but I'm hurt inside and I leave early.","I'm happy for them, but it reminds me to focus on my own plan.","I'm genuinely glad, because their win doesn't take anything from me."]},
+  {p:'inner', q:"You open Instagram or Facebook and see people your age showing off holidays, weddings and businesses. How do you feel afterwards?", a:["Behind, and I start feeling bad about my life.","I keep scrolling anyway, even though it drains me.","I notice the pressure and sometimes switch off.","I enjoy what's real and ignore the performance."]},
+  {p:'inner', q:"At a family gathering, someone asks, 'Why are you not married yet?' or 'Why did it not work out?' What do you do?", a:["I get defensive or avoid the family gatherings.","I laugh it off, but it stays with me for days.","I answer calmly, though it still stings.","I answer with peace, because my timeline is mine."]},
+  {p:'inner', q:"Money is tight this month, and people expect you to help or look successful. What do you usually do?", a:["I borrow or pretend, so nobody sees the struggle.","I give what I don't have and feel resentful.","I say no when needed, but I feel guilty.","I give within my means and I'm honest about my limits."]},
+  {p:'inner', q:"When something goes wrong in your business or work, what's your first instinct?", a:["Blame circumstances, the economy, or people.","Blame myself and feel like a failure.","Take a breath, then look at what I can change.","Learn from it quickly and adjust the plan."]},
+  {p:'voice', q:"In a meeting, at church or at a family gathering, you have a good idea. What do you do?", a:["I stay quiet and regret it later.","I wait until someone else says it first.","I speak up, though my voice shakes.","I speak clearly and calmly, even if nobody agrees."]},
+  {p:'voice', q:"Someone is shouting at you or provoking you in public. How do you respond?", a:["I shout back.","I freeze and say nothing.","I stay quiet, then reply once I've calmed down.","I stay composed and say only what is needed."]},
+  {p:'voice', q:"When you tell a story or explain something, how do people react?", a:["They interrupt or lose interest, so I talk faster.","I over-explain because I fear being misunderstood.","Most people listen.","People lean in, and I'm comfortable with silence."]},
+  {p:'presentation', q:"You're getting ready for an important event but can't afford new clothes. What do you do?", a:["Borrow or buy something flashy so no one thinks I'm struggling.","Wear whatever, because who am I trying to impress?","Wear my best clean, well-fitting outfit.","Dress simply but sharply, because I know my style."]},
+  {p:'presentation', q:"How do you choose what to wear and what to post online?", a:["Whatever gets the most likes or impresses people.","I copy what's trending.","A mix of what I like and what's expected.","What's true to me, even if it isn't popular."]},
+  {p:'presentation', q:"Be honest, how often do you pretend to be richer, happier or more settled than you are?", a:["Often, I can't let people see the real me.","Sometimes, especially on social media.","Rarely, and I feel uncomfortable when I do.","Almost never, because I'm at peace with where I am."]},
+  {p:'conduct', q:"Your friends are heading somewhere you don't want to go, or doing something you disagree with. What do you do?", a:["I go along, because I don't want to be left out.","I go along, but feel bad afterwards.","I say no sometimes.","I say no calmly and I'm fine going my own way."]},
+  {p:'conduct', q:"When you make money or have a win, who do you tell, and how do you carry it?", a:["Everyone, I need people to know.","Only those I want to impress.","A few trusted people.","I celebrate quietly and let results speak."]},
+  {p:'conduct', q:"How do you keep your word, like being on time or paying back what you promised?", a:["I often fall short and make excuses.","I try, but it depends on my mood.","Mostly, and I apologise when I slip.","Consistently, because my word is my name."]}
+];
+
+const PILLAR_INFO = {
+  inner: {name:'Inner', color:'#7b3fa0', meaning:'how you handle comparison, pressure, money stress and setbacks'},
+  voice: {name:'Voice and Body', color:'#2a7fb8', meaning:'how you speak up, stay calm and hold your presence'},
+  presentation: {name:'Presentation', color:'#d9822b', meaning:'how you dress, post and show up without pretending'},
+  conduct: {name:'Conduct', color:'#2f8f5b', meaning:'how you keep your word, handle the crowd and carry your wins'}
+};
+// When two pillars tie, this order decides which one becomes the focus.
+const TIE_ORDER = ['inner','conduct','voice','presentation'];
+
+const LEVELS = [
+  {max:22, name:'Aware', line:'You are starting to notice your patterns. That noticing is where all change begins.'},
+  {max:30, name:'Composed', line:'You are learning to pause and choose. Your calm is growing.'},
+  {max:38, name:'Refined', line:'You live with growing consistency. People are beginning to feel your steadiness.'},
+  {max:47, name:'Authoritative', line:'You are calm, clear and steady under pressure. Your presence carries weight.'},
+  {max:56, name:'Sovereign', line:'You are settled and self-led. You are a steadying presence for others.'}
+];
+
+const CHAT_URL = '';   // paste your chat page link here later
+const SHEET_URL = '';  // paste your Google Sheet web app link here later
+
+const OPEN_QUESTIONS = [
+  "Think of a moment in the last few months when you felt small, embarrassed or left behind. What happened, and what did you do afterwards?",
+  "Growing up, what was the unspoken rule in your home about money, feelings or speaking up? For example, 'children don't question elders,' or 'don't show weakness.'",
+  "Picture yourself a year from now, calmer, respected and at peace. What does an ordinary day look like, and what is the one thing you'd have stopped doing?"
+];
+
+const state = { name:'', voice:'', answers:[], current:0, openAnswers:[] };
+
+function $(id){ return document.getElementById(id); }
+function show(id){ ['screen-start','screen-quiz','screen-open','screen-result'].forEach(s => $(s).classList.add('hidden')); $(id).classList.remove('hidden'); window.scrollTo(0,0); }
+
+// Start screen
+document.querySelectorAll('[data-voice]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-voice]').forEach(b => b.classList.remove('picked'));
+    btn.classList.add('picked');
+    state.voice = btn.dataset.voice;
+    checkStart();
+  });
+});
+$('name').addEventListener('input', checkStart);
+function checkStart(){ $('startBtn').disabled = !($('name').value.trim() && state.voice); }
+$('startBtn').addEventListener('click', () => {
+  state.name = $('name').value.trim();
+  show('screen-quiz');
+  renderQuestion();
+});
+
+// Quiz
+function renderQuestion(){
+  const item = QUESTIONS[state.current];
+  $('progress').style.width = ((state.current) / QUESTIONS.length * 100) + '%';
+  $('pillar').textContent = PILLAR_INFO[item.p].name;
+  $('question').textContent = item.q;
+  $('options').innerHTML = '';
+  item.a.forEach((text, i) => {
+    const b = document.createElement('button');
+    b.className = 'opt';
+    b.textContent = text;
+    b.addEventListener('click', () => {
+      b.classList.add('picked');
+      state.answers[state.current] = i + 1; // A=1, B=2, C=3, D=4
+      setTimeout(nextQuestion, 220);
+    });
+    $('options').appendChild(b);
+  });
+}
+function nextQuestion(){
+  state.current++;
+  if (state.current < QUESTIONS.length) renderQuestion();
+  else { $('progress').style.width = '100%'; showOpenQuestions(); }
+}
+
+// Instant scoring: each pillar becomes a percentage, so pillars with different numbers of questions compare fairly.
+function score(){
+  const raw = {inner:0, voice:0, presentation:0, conduct:0};
+  const counts = {inner:0, voice:0, presentation:0, conduct:0};
+  QUESTIONS.forEach((item, i) => { raw[item.p] += state.answers[i]; counts[item.p]++; });
+  const percent = {};
+  for (const k in raw){ percent[k] = Math.round(raw[k] / (counts[k] * 4) * 100); }
+  const total = Object.values(raw).reduce((a,b) => a+b, 0);
+  let weakest = TIE_ORDER[0];
+  TIE_ORDER.forEach(k => { if (percent[k] < percent[weakest]) weakest = k; });
+  const level = LEVELS.find(l => total <= l.max) || LEVELS[LEVELS.length - 1];
+  return { raw, percent, total, weakest, level };
+}
+
+// Open questions
+function showOpenQuestions(){
+  const box = $('screen-open');
+  box.innerHTML = '<div class="card"><p class="pillar">Three last questions</p>' +
+    '<p class="sub">Write in your own words. A few honest sentences is plenty. This is how ' + state.voice + ' will speak to you, and not to anyone else.</p>' +
+    OPEN_QUESTIONS.map((q, i) => '<p class="q">' + (i + 1) + '. ' + q + '</p><textarea id="open' + i + '" rows="4" placeholder="Write here..."></textarea>').join('') +
+    '<button class="btn" id="finishBtn">See my results</button></div>';
+  show('screen-open');
+  $('finishBtn').addEventListener('click', finishQuiz);
+}
+
+function finishQuiz(){
+  state.openAnswers = OPEN_QUESTIONS.map((q, i) => ({ question:q, answer: $('open' + i).value.trim() }));
+  const result = score();
+  state.result = result;
+  saveToSheet(result);
+  showResult(result);
+}
+
+function showResult(r){
+  const focus = PILLAR_INFO[r.weakest];
+  const bars = Object.keys(PILLAR_INFO).map(k => {
+    const info = PILLAR_INFO[k];
+    return '<div class="prow"><div class="top"><strong>' + info.name + '</strong><span>' + r.percent[k] + '%</span></div>' +
+      '<div class="track"><div class="fill" data-w="' + r.percent[k] + '" style="background:' + info.color + '"></div></div>' +
+      '<div class="hint">' + info.meaning + '</div></div>';
+  }).join('');
+
+  $('screen-result').innerHTML =
+    '<div class="card"><p class="pillar">Your results</p>' +
+    '<h1>' + state.name + ', your current level is</h1>' +
+    '<span class="levelbadge">' + r.level.name + '</span>' +
+    '<p class="q">' + r.level.line + '</p>' +
+    '<p class="sub">Levels are stages, not a judgement of your worth. Everyone starts somewhere, and stages change.</p></div>' +
+    '<div class="card"><p class="pillar">Your four pillars</p>' +
+    '<p class="sub">A fuller bar means that part of your life is already strong and steady. An emptier bar is where growth will be felt most.</p>' + bars + '</div>' +
+    '<div class="card"><p class="pillar">Where your 30 days begin</p>' +
+    '<div class="focusbox"><strong>Your 30-day journey starts with ' + focus.name + '</strong>, which is ' + focus.meaning + '. ' +
+    state.voice + ' is ready to walk it with you, one small step at a time.</div>' +
+    '<button class="btn" id="chatBtn">Start my 30 days with ' + state.voice + '</button></div>';
+
+  show('screen-result');
+  setTimeout(() => { document.querySelectorAll('.fill').forEach(f => { f.style.width = f.dataset.w + '%'; }); }, 150);
+  $('chatBtn').addEventListener('click', openChat);
+}
+
+function openChat(){
+  if (!CHAT_URL){ alert('The chat is being prepared. Your results have been kept. Please check back soon.'); return; }
+  const data = {
+    name: state.name, voice: state.voice,
+    level: state.result.level.name,
+    percent: state.result.percent,
+    weakest: PILLAR_INFO[state.result.weakest].name,
+    open: state.openAnswers
+  };
+  const packed = encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(data)))));
+  window.location.href = CHAT_URL + '#p=' + packed;
+}
+
+function saveToSheet(r){
+  if (!SHEET_URL) return;
+  const payload = {
+    name: state.name, voice: state.voice, level: r.level.name, total: r.total,
+    inner: r.percent.inner, voiceBody: r.percent.voice, presentation: r.percent.presentation, conduct: r.percent.conduct,
+    weakest: PILLAR_INFO[r.weakest].name,
+    open1: state.openAnswers[0].answer, open2: state.openAnswers[1].answer, open3: state.openAnswers[2].answer,
+    time: new Date().toISOString()
+  };
+  fetch(SHEET_URL, { method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain'}, body: JSON.stringify(payload) }).catch(() => {});
+}
+</script>
+</body>
+</html>
