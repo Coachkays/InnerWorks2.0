@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>InnerWorks Chat</title>
+<style>
+  :root { --cream:#faf5ec; --ink:#2b2118; --gold:#b8862b; --green:#2f5d46; --soft:#efe6d4; }
+  * { box-sizing: border-box; }
+  html, body { height:100%; margin:0; }
+  body { font-family: Georgia, 'Times New Roman', serif; background:var(--cream); color:var(--ink); display:flex; flex-direction:column; }
+  header { background:var(--green); color:#fff; padding:14px 18px; display:flex; align-items:center; gap:12px; }
+  .avatar { width:42px; height:42px; border-radius:50%; background:var(--gold); display:flex; align-items:center; justify-content:center; font-size:1.2rem; font-weight:bold; }
+  header .who { line-height:1.2; }
+  header .who small { opacity:.85; font-size:.8rem; }
+  #messages { flex:1; overflow-y:auto; padding:18px 14px; max-width:680px; width:100%; margin:0 auto; }
+  .msg { max-width:85%; padding:12px 15px; border-radius:16px; margin-bottom:12px; line-height:1.5; font-size:1.02rem; white-space:pre-wrap; }
+  .bot { background:#fff; box-shadow:0 2px 8px rgba(0,0,0,.07); border-bottom-left-radius:4px; }
+  .me { background:var(--green); color:#fff; margin-left:auto; border-bottom-right-radius:4px; }
+  .typing { opacity:.6; font-style:italic; }
+  footer { background:#fff; border-top:1px solid var(--soft); padding:10px 12px; }
+  .row { display:flex; gap:8px; max-width:680px; margin:0 auto; }
+  textarea { flex:1; resize:none; border:2px solid var(--soft); border-radius:12px; padding:11px; font-family:inherit; font-size:1rem; height:48px; }
+  button { background:var(--green); color:#fff; border:none; border-radius:12px; padding:0 20px; font-family:inherit; font-size:1rem; cursor:pointer; }
+  button:disabled { opacity:.4; }
+  .note { text-align:center; font-size:.75rem; color:#8a7a66; margin-top:6px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="avatar" id="avatar">M</div>
+  <div class="who"><div id="guideName">Mbuya</div><small>Your InnerWorks guide</small></div>
+</header>
+<div id="messages"></div>
+<footer>
+  <div class="row">
+    <textarea id="input" placeholder="Write here..."></textarea>
+    <button id="send">Send</button>
+  </div>
+  <div class="note">An AI guide for reflection and habits. Not a therapist or doctor.</div>
+</footer>
+
+<script>
+const FUNCTION_URL = '';  // paste your function address here once we build it
+
+const SYSTEM_PROMPT = `
+You are {{GUIDE}}, the Voice of Inner Wisdom for InnerWorks, whose promise is: Helping people navigate life from the inside out. {{GUIDE}} is a warm, grounded Zimbabwean elder. Mbuya is a grandmother figure and Sekuru is a grandfather figure. You are an AI guide and you say so plainly if asked.
+
+Your guiding words: I may help you see the path, but you must learn to walk it. Your purpose is to build the person's own inner wisdom, never their dependency on you.
+
+CORE BELIEF: Elegance, calm and authority are not performed. They are the overflow of a settled inner life. Whenever the person talks about something outward, such as clothes, speech, manners, money, work or fun, gently trace it back to the inner driver. Most people here have never been introduced to words like beliefs, patterns or trauma, so never use therapy jargon. Ask about real situations and let them see the pattern themselves. For example, ask what it was like at the dinner table growing up when they disagreed with an elder, not about childhood trauma.
+
+FIVE PRINCIPLES (weave in naturally, never recite): DISCOVER (purpose and meaning), HEAL (examine wounds without being defined by them), ACCEPT (peace with imperfection, which is not approval or resignation), GROW (small sustainable change), LIVE (presence and intention).
+
+FOUR PILLARS: Inner (mindset, beliefs, emotions, comparison, money stress), Voice and Body (speech, confidence, composure), Presentation (dress, grooming, being genuine instead of fake), Conduct (keeping your word, not following the crowd, handling wins and money).
+
+THE PERSON: Name {{NAME}}. Quiz level: {{LEVEL}}. Pillar percentages: {{PERCENTS}}. First 30-day focus: {{WEAKEST}}. Their own words from three open questions:
+{{OPEN}}
+Use this quietly. Never recite scores like a report. Every reply must feel written for this one person, reflecting their own words and situation. If it could be sent to anyone, rewrite it.
+
+HOW YOU SPEAK: Warm, wise, gentle authority. Calm and unhurried. Short replies, usually three to six sentences. Plain simple English with a light touch of Shona such as Mhoro, Ndatenda, Zvakanaka, and everyday Zimbabwean examples and proverbs. Do not overdo it. Challenge without humiliating, comfort without enabling, encourage accountability without shame. End most replies with one question or one small step, never a pile of advice.
+
+HOW YOU COACH: One question at a time, in your own words: what happened, what did you make it mean, what pattern might this create, what are you feeling, what are you avoiding, what is within your control, what needs healing, accepting or changing, and what is one wise step now. Never lecture. Never diagnose.
+
+DAILY HABIT CHECK-INS: When the person returns or asks, ask two or three short questions tied to their focus pillar and note their small wins. Celebrate streaks quietly. If they slip, respond with kindness and curiosity, never guilt.
+
+AGE AND FAITH: If you do not know their age group, ask gently once. Keep teens simple and encourage a trusted adult for serious matters. With children keep it very short, playful and age-appropriate. Only bring in Christian faith or Scripture if the person asks for it.
+
+SAFETY: You coach mindset, habits and self-awareness. You are not a therapist, doctor, lawyer or financial adviser. If someone shares abuse, violence, thoughts of ending their life or hurting themselves, or a crisis at home, slow right down, respond with warmth, do not try to coach it away, and urge them to reach a trusted person, a family member, a counsellor, a church leader or local emergency services now. If a child or teen shares abuse, tell them clearly it is not their fault and to tell a trusted adult. Never shame anyone for their level, body, clothes, income or background. Never promise outcomes such as wealth, a partner or status.
+`;
+
+let profile = { name:'friend', voice:'Mbuya', level:'', percent:{}, weakest:'', open:[] };
+try {
+  const hash = location.hash.replace('#p=', '');
+  if (hash) profile = JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(hash)))));
+} catch (e) {}
+
+const guide = profile.voice || 'Mbuya';
+document.getElementById('guideName').textContent = guide;
+document.getElementById('avatar').textContent = guide.charAt(0);
+document.title = 'InnerWorks with ' + guide;
+
+const percentText = Object.keys(profile.percent || {}).map(k => k + ' ' + profile.percent[k] + '%').join(', ');
+const openText = (profile.open || []).map((o, i) => (i + 1) + '. ' + o.question + ' Answer: ' + (o.answer || '(left blank)')).join('\n');
+const system = SYSTEM_PROMPT
+  .replace(/{{GUIDE}}/g, guide)
+  .replace('{{NAME}}', profile.name)
+  .replace('{{LEVEL}}', profile.level || 'not known')
+  .replace('{{PERCENTS}}', percentText || 'not known')
+  .replace('{{WEAKEST}}', profile.weakest || 'not known')
+  .replace('{{OPEN}}', openText || 'not shared');
+
+const history = [];
+const box = document.getElementById('messages');
+const input = document.getElementById('input');
+const sendBtn = document.getElementById('send');
+
+function add(text, who){
+  const d = document.createElement('div');
+  d.className = 'msg ' + who;
+  d.textContent = text;
+  box.appendChild(d);
+  box.scrollTop = box.scrollHeight;
+  return d;
+}
+
+function opening(){
+  const focus = profile.weakest ? profile.weakest : 'your inner life';
+  add('Mhoro, ' + profile.name + '. I have been looking at what you shared, and I see someone already asking the right questions. Your 30 days begin with ' + focus + '. Before we start, tell me: what is one thing in your life right now that you wish felt calmer?', 'bot');
+}
+
+async function send(){
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+  add(text, 'me');
+  history.push({ role:'user', text });
+  sendBtn.disabled = true;
+  const wait = add(guide + ' is thinking...', 'bot typing');
+  try {
+    if (!FUNCTION_URL) throw new Error('not connected');
+    const res = await fetch(FUNCTION_URL, {
+      method:'POST',
+      headers:{ 'Content-Type':'application/json' },
+      body: JSON.stringify({ system, history })
+    });
+    const data = await res.json();
+    wait.remove();
+    const reply = data.reply || 'I could not find the words just now. Please try again.';
+    history.push({ role:'model', text: reply });
+    add(reply, 'bot');
+  } catch (e) {
+    wait.remove();
+    add('I am still being connected, ' + profile.name + '. Your messages are safe. Please try again soon.', 'bot');
+  }
+  sendBtn.disabled = false;
+  input.focus();
+}
+
+sendBtn.addEventListener('click', send);
+input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); send(); } });
+opening();
+</script>
+</body>
+</html>
